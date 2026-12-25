@@ -186,6 +186,12 @@ func Test_parser(t *testing.T) {
 			wantErrContains: `unexpected closing paren ")" but we haven't parsed a left side expression in: ")(name=alice)"`,
 		},
 		{
+			name:            "err-unexpected-closing-paren-after-expression",
+			raw:             `name="alice") and email="eve@example.com"`,
+			wantErrIs:       ErrUnexpectedClosingParen,
+			wantErrContains: `unexpected closing paren ")" after a complete expression in: "name=\"alice\") and email=\"eve@example.com\""`,
+		},
+		{
 			name:            "err-unexpected-opening-paren",
 			raw:             "((name=\"alice\")",
 			wantErrIs:       ErrMissingClosingParen,
