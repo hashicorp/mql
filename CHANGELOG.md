@@ -4,6 +4,8 @@ Canonical reference for changes, improvements, and bugfixes for mql.
 
 ## Next
 
+* fix (parser): respect extra parentheses around comparisons; explicit parentheses now group left to right, and a stray closing parenthesis after a complete expression is rejected as an error
+
 ## 0.1.5
 
 * fix (parser): fix issue #42 related to WS before rparen in [[PR](https://github.com/hashicorp/mql/pull/47)]

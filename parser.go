@@ -36,6 +36,12 @@ func (p *parser) parse() (expr, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	if p.currentToken.Type != eofToken {
+		if p.currentToken.Type == endLogicalExprToken {
+			return nil, fmt.Errorf("%s: %w %q after a complete expression in: %q", op, ErrUnexpectedClosingParen, p.currentToken.Value, p.raw)
+		}
+		return nil, fmt.Errorf("%s: %w %q after a complete expression in: %q", op, ErrUnexpectedToken, p.currentToken.Value, p.raw)
+	}
 	r, err := root(lExpr, p.raw)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)

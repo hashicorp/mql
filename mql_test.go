@@ -325,6 +325,13 @@ func TestParse(t *testing.T) {
 			wantErrContains: `invalid "!=" token, got "!a"`,
 		},
 		{
+			name:            "err-unexpected-closing-paren-after-expression",
+			query:           `name="alice") and email="eve@example.com"`,
+			model:           &testModel{},
+			wantErrIs:       mql.ErrUnexpectedClosingParen,
+			wantErrContains: `unexpected closing paren ")" after a complete expression`,
+		},
+		{
 			name:            "err-invalid-WithConverter-opt",
 			query:           "name=\"alice\"",
 			model:           testModel{},
