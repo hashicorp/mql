@@ -53,7 +53,6 @@ func (p *parser) parseLogicalExpr() (*logicalExpr, error) {
 	if err := p.scan(withSkipWhitespace()); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
-TkLoop:
 	for p.currentToken.Type != eofToken {
 		switch p.currentToken.Type {
 		case startLogicalExprToken: // there's a opening paren: (
@@ -62,27 +61,32 @@ TkLoop:
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", op, err)
 			}
+			// a group that holds a single expression is not wrapped in a
+			// logicalExpr
+			var grp expr = e
+			if e.logicalOp == "" && e.rightExpr == nil {
+				grp = e.leftExpr
+			}
 			switch {
 			// start by assigning the left expr
 			case logicExpr.leftExpr == nil:
-				logicExpr.leftExpr = e
-				break TkLoop
+				logicExpr.leftExpr = grp
 			// we should have a logical operator before the right side expr is assigned
 			case logicExpr.logicalOp == "":
 				return nil, fmt.Errorf("%s: %w before right side expression in: %q", op, ErrMissingLogicalOp, p.raw)
 			// finally, assign the right expr
 			case logicExpr.rightExpr == nil:
-				if e.rightExpr != nil {
-					// if e.rightExpr isn't nil, then we've got a complete
-					// expr (left + op + right) and we need to assign this to
-					// our rightExpr
-					logicExpr.rightExpr = e
-					break TkLoop
+				logicExpr.rightExpr = grp
+				logicExpr = &logicalExpr{
+					leftExpr:  logicExpr,
+					logicalOp: "",
+					rightExpr: nil,
 				}
-				// otherwise, we need to assign the left side of e
-				logicExpr.rightExpr = e.leftExpr
-				break TkLoop
 			}
+			if err := p.scan(withSkipWhitespace()); err != nil {
+				return nil, fmt.Errorf("%s: %w", op, err)
+			}
+			continue
 		case stringToken, numberToken, symbolToken:
 			if (logicExpr.leftExpr != nil && logicExpr.logicalOp == "") ||
 				(logicExpr.leftExpr != nil && logicExpr.rightExpr != nil) {
@@ -123,6 +127,11 @@ TkLoop:
 		default:
 			return nil, fmt.Errorf("%s: %w %q in: %q", op, ErrUnexpectedToken, p.currentToken.Value, p.raw)
 		}
+		// a comparison expr can hand back a closing paren so this group can
+		// close before the token is consumed by the scan below
+		if p.currentToken.Type == endLogicalExprToken {
+			continue
+		}
 		if err := p.scan(withSkipWhitespace()); err != nil {
 			return nil, fmt.Errorf("%s: %w", op, err)
 		}
@@ -144,6 +153,15 @@ func (p *parser) parseComparisonExpr() (expr, error) {
 	// value comes first (value, comparisonOp, column) is not supported
 	for p.currentToken.Type != eofToken {
 		switch {
+		case p.currentToken.Type == endLogicalExprToken:
+			switch {
+			case cmpExpr.isComplete():
+				return cmpExpr, nil
+			case cmpExpr.column != "" && cmpExpr.comparisonOp == "":
+				return nil, fmt.Errorf("%s: %w in: %q", op, ErrMissingComparisonOp, p.raw)
+			default:
+				return nil, fmt.Errorf("%s: %w %q in: %q", op, ErrUnexpectedToken, p.currentToken.Value, p.raw)
+			}
 		case p.currentToken.Type == startLogicalExprToken:
 			switch {
 			case cmpExpr.isComplete():

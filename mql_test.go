@@ -76,7 +76,7 @@ func TestParse(t *testing.T) {
 			query: "(name=`alice`) and (email=`eve@example.com`) and (member_number = 1)",
 			model: &testModel{},
 			want: &mql.WhereClause{
-				Condition: "(name=? and (email=? and member_number=?))",
+				Condition: "((name=? and email=?) and member_number=?)",
 				Args:      []any{"alice", "eve@example.com", "1"},
 			},
 		},
@@ -85,8 +85,17 @@ func TestParse(t *testing.T) {
 			query: "(name=`alice`) and (email=`eve@example.com`) or (member_number = 1)",
 			model: &testModel{},
 			want: &mql.WhereClause{
-				Condition: "(name=? and (email=? or member_number=?))",
+				Condition: "((name=? and email=?) or member_number=?)",
 				Args:      []any{"alice", "eve@example.com", "1"},
+			},
+		},
+		{
+			name:  "success-extra-parens-around-comparison",
+			query: "(name=`alice` and (email=`eve@example.com`)) or (age > 21 and member_number = 1)",
+			model: &testModel{},
+			want: &mql.WhereClause{
+				Condition: "((name=? and email=?) or (age>? and member_number=?))",
+				Args:      []any{"alice", "eve@example.com", 21, "1"},
 			},
 		},
 		{
